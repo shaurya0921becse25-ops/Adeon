@@ -1,0 +1,510 @@
+.abeon-overview-band {
+  background-color: #f7f7f7;
+  color: #1e1e1e;
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: 64px 20px;
+}
+
+@media (min-width: 640px) {
+  .abeon-overview-band {
+    padding: 72px 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .abeon-overview-band {
+    padding: 88px 56px;
+  }
+}
+
+.abeon-overview-section {
+  width: 100%;
+  max-width: 1480px;
+  margin: 0 auto;
+}
+
+.abeon-overview-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 32px;
+  align-items: stretch;
+}
+
+@media (min-width: 1024px) {
+  .abeon-overview-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+.abeon-overview-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+@media (min-width: 1024px) {
+  .abeon-overview-col {
+    grid-column: span 4 / span 4;
+  }
+}
+
+.abeon-overview-col--left {
+  padding: 4px 0;
+}
+
+.abeon-overview-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.abeon-overview-star {
+  width: 16px;
+  height: 16px;
+  color: #c5e02d;
+  flex-shrink: 0;
+}
+
+.abeon-overview-eyebrow-text {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #4a4a4a;
+}
+
+.abeon-overview-heading {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  color: #1e1e1e;
+  margin: 0 0 24px 0;
+}
+
+@media (min-width: 640px) {
+  .abeon-overview-heading {
+    font-size: 38px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .abeon-overview-heading {
+    font-size: 42px;
+  }
+}
+
+.abeon-overview-heading-muted {
+  color: #9a9a9a;
+  font-weight: 400;
+}
+
+.abeon-overview-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  margin-bottom: 28px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #333333;
+}
+
+.abeon-overview-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.abeon-overview-tag-icon {
+  width: 14px;
+  height: 14px;
+  color: #9a9a9a;
+}
+
+.abeon-overview-body {
+  font-size: 14px;
+  line-height: 1.68;
+  color: #9b9b9b;
+  font-weight: 400;
+  max-width: 380px;
+  margin: 0;
+}
+
+.abeon-overview-cta-wrap {
+  margin-top: 40px;
+}
+
+@media (min-width: 1024px) {
+  .abeon-overview-cta-wrap {
+    margin-top: 56px;
+  }
+}
+
+.abeon-overview-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: #1e1e1e;
+  font-family: inherit;
+}
+
+.abeon-overview-cta:focus-visible {
+  outline: 2px solid #1e1e1e;
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.abeon-overview-cta-label {
+  font-size: 18px;
+  font-weight: 500;
+  color: #1e1e1e;
+  letter-spacing: -0.01em;
+  transition: opacity 0.2s ease;
+}
+
+.abeon-overview-cta:hover .abeon-overview-cta-label {
+  opacity: 0.75;
+}
+
+.abeon-overview-cta-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background-color: #efefef;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1e1e1e;
+  transition: all 0.3s ease;
+  flex-shrink: 0;
+}
+
+.abeon-overview-cta:hover .abeon-overview-cta-circle {
+  background-color: #1e1e1e;
+  color: #ffffff;
+  transform: scale(1.05);
+}
+
+.abeon-overview-cta-arrow {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.3s ease;
+}
+
+.abeon-overview-cta:hover .abeon-overview-cta-arrow {
+  transform: translate(2px, -2px);
+}
+
+/* Center Vertical Interactive Card */
+.abeon-overview-card {
+  position: relative;
+  width: 100%;
+  height: 520px;
+  min-height: 560px;
+  border-radius: 24px;
+  overflow: hidden;
+  background-color: #1b2e35;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  user-select: none;
+}
+
+@media (min-width: 640px) {
+  .abeon-overview-card {
+    height: 580px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .abeon-overview-card {
+    height: 100%;
+    min-height: 620px;
+  }
+}
+
+.abeon-overview-slide-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: opacity 0.4s ease, transform 0.7s ease-out;
+  opacity: 1;
+  transform: scale(1);
+}
+
+.abeon-overview-slide-img.is-transitioning {
+  opacity: 0.8;
+  transform: scale(1.05);
+}
+
+.abeon-overview-scrim-top {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 112px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.2), transparent);
+  pointer-events: none;
+}
+
+.abeon-overview-scrim-bottom {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 224px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.35), transparent);
+  pointer-events: none;
+}
+
+.abeon-overview-card-top {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px;
+}
+
+.abeon-overview-glass-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+  background-color: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.abeon-overview-nav-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.abeon-overview-nav-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.abeon-overview-nav-btn:hover {
+  background-color: rgba(255, 255, 255, 0.35);
+}
+
+.abeon-overview-nav-btn:active {
+  transform: scale(0.95);
+}
+
+.abeon-overview-card-bottom {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 10;
+  padding: 24px;
+  transition: opacity 0.3s ease;
+  opacity: 1;
+}
+
+@media (min-width: 640px) {
+  .abeon-overview-card-bottom {
+    padding: 28px;
+  }
+}
+
+.abeon-overview-card-bottom.is-fading {
+  opacity: 0;
+}
+
+.abeon-overview-slide-title {
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  margin: 0 0 10px 0;
+}
+
+@media (min-width: 640px) {
+  .abeon-overview-slide-title {
+    font-size: 31px;
+  }
+}
+
+.abeon-overview-slide-subtitle {
+  font-size: 13.5px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.6;
+  margin: 0;
+}
+
+@media (min-width: 640px) {
+  .abeon-overview-slide-subtitle {
+    font-size: 14px;
+  }
+}
+
+/* Right Metadata List & Story Card */
+.abeon-overview-col--right {
+  gap: 32px;
+}
+
+.abeon-overview-meta-list {
+  width: 100%;
+}
+
+.abeon-overview-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid #e2e2e2;
+  font-size: 14px;
+}
+
+.abeon-overview-meta-key {
+  color: #9b9b9b;
+  font-weight: 400;
+}
+
+.abeon-overview-meta-val {
+  color: #1e1e1e;
+  font-weight: 500;
+}
+
+.abeon-overview-story-card {
+  background-color: #ffffff;
+  border-radius: 24px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  min-height: 340px;
+  box-shadow: 0 2px 20px rgba(0, 0, 0, 0.02);
+}
+
+.abeon-overview-avatar-wrap {
+  width: 52px;
+  height: 52px;
+  border-radius: 9999px;
+  overflow: hidden;
+  margin-bottom: 28px;
+  position: relative;
+  background-color: #1a1025;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+.abeon-overview-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: contrast(1.25) saturate(1.5);
+}
+
+.abeon-overview-avatar-duotone {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top right, rgba(220, 38, 38, 0.45), transparent, rgba(37, 99, 235, 0.45));
+  mix-blend-mode: color;
+  pointer-events: none;
+}
+
+.abeon-overview-story-heading {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: #1e1e1e;
+  margin: 0 0 14px 0;
+}
+
+@media (min-width: 640px) {
+  .abeon-overview-story-heading {
+    font-size: 22px;
+  }
+}
+
+.abeon-overview-story-desc {
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: #9b9b9b;
+  font-weight: 400;
+  margin: 0;
+}
+
+.abeon-overview-story-footer {
+  margin-top: 32px;
+  padding-top: 8px;
+}
+
+.abeon-overview-story-cta {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.abeon-overview-story-cta-label {
+  font-size: 16px;
+  font-weight: 500;
+  color: #1e1e1e;
+  letter-spacing: -0.01em;
+  transition: opacity 0.2s ease;
+}
+
+.abeon-overview-story-cta:hover .abeon-overview-story-cta-label {
+  opacity: 0.75;
+}
+
+.abeon-overview-story-cta-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background-color: #f2f2f2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1e1e1e;
+  transition: all 0.3s ease;
+  flex-shrink: 0;
+}
+
+.abeon-overview-story-cta:hover .abeon-overview-story-cta-circle {
+  background-color: #1e1e1e;
+  color: #ffffff;
+  transform: scale(1.05);
+}
+
+.abeon-overview-story-cta:hover .abeon-overview-cta-arrow {
+  transform: translate(2px, -2px);
+}

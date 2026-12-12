@@ -1,33 +1,15 @@
 {
-  "name": "wanderwise2.0",
+  "name": "abeon-monorepo",
   "private": true,
-  "version": "0.0.0",
-  "type": "module",
+  "version": "1.0.0",
+  "description": "ABEON unified React frontend and Node.js backend workspace",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "lint": "oxlint",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "@reduxjs/toolkit": "^2.13.0",
-    "cobe": "^2.0.1",
-    "gsap": "^3.15.0",
-    "lucide-react": "^1.57.0",
-    "maplibre-gl": "^6.15.0",
-    "nanoid": "^6.0.2",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "react-redux": "^9.3.0",
-    "react-router-dom": "^7.18.4",
-    "recharts": "^3.10.1",
-    "simplex-noise": "^4.0.3"
-  },
-  "devDependencies": {
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.7",
-    "@vitejs/plugin-react": "^6.1.1",
-    "oxlint": "^1.81.0",
-    "vite": "^8.3.0"
+    "dev": "npm run dev --prefix frontend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "dev:backend": "npm run start --prefix backend",
+    "build": "npm run build --prefix frontend",
+    "test": "npm test --prefix frontend",
+    "lint": "npm run lint --prefix frontend",
+    "preview": "npm run preview --prefix frontend"
   }
 }

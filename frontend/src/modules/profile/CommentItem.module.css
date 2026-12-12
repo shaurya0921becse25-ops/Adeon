@@ -1,0 +1,63 @@
+.communityItem {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 17px;
+  border-bottom: 1px solid #edf0ed;
+  transition: background-color 0.18s ease;
+}
+
+.communityItem:last-child {
+  border-bottom: 0;
+}
+
+.communityItem:hover {
+  background-color: rgba(234, 242, 243, 0.4);
+}
+
+.communityImg {
+  width: 52px;
+  height: 52px;
+  border-radius: 7px;
+  object-fit: cover;
+  background: var(--mist);
+}
+
+.communityBody {
+  min-width: 0;
+}
+
+.subreddit {
+  color: #4b5563;
+  font-size: 11px;
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+
+.commentTitle {
+  font-size: 12px;
+  font-weight: 650;
+  margin-bottom: 3px;
+  color: var(--ink);
+}
+
+.excerptTruncated {
+  color: #374151;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.4;
+}
+
+.excerptFull {
+  color: #374151;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.time {
+  font-size: 10px;
+  color: #52525b;
+  margin-top: 4px;
+}

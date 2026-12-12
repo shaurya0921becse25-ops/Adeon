@@ -1,0 +1,24 @@
+.abeon-blur-in {
+  opacity: 0;
+  filter: blur(14px);
+  transform: translateY(22px);
+  transition-property: opacity, filter, transform;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, filter, transform;
+}
+
+.abeon-blur-in.is-visible {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translateY(0);
+  will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .abeon-blur-in {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    transition: none;
+  }
+}
