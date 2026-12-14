@@ -179,27 +179,34 @@ export default function ShopTab({ store, toggleFoodTried, toggleShopBought }) {
     } catch {}
   }, [favoritesMap, tripId])
 
-  // Merge store shop items with extra items to provide at least 12 rich entries
+  // Merge store shop items; append Japan extras only for Japan trips or empty guides
   const allShopItems = useMemo(() => {
+    const isJapanTrip =
+      !trip?.destination ||
+      trip.destination.toLowerCase().includes('japan') ||
+      trip.destination.toLowerCase().includes('tokyo')
     const existingIds = new Set(rawShopGuide.map((s) => s.id))
-    const extras = JAPAN_EXTRA_SHOP_ITEMS.filter((item) => !existingIds.has(item.id)).map(
-      (item) => ({
-        ...item,
-        bought: Boolean(extraBoughtMap[item.id]),
-        isFavorite: Boolean(favoritesMap[item.id]),
-      })
-    )
+    const extras =
+      rawShopGuide.length === 0 || isJapanTrip
+        ? JAPAN_EXTRA_SHOP_ITEMS.filter((item) => !existingIds.has(item.id)).map(
+            (item) => ({
+              ...item,
+              bought: Boolean(extraBoughtMap[item.id]),
+              isFavorite: Boolean(favoritesMap[item.id]),
+            })
+          )
+        : []
 
     const normalizedStoreItems = rawShopGuide.map((item) => ({
       ...item,
       category: item.category || 'Traditional Crafts',
-      estimatedPrice: item.estimatedPrice || 3500,
-      tags: item.tags || ['souvenir', 'craft', 'japan'],
+      estimatedPrice: item.estimatedPrice || 500,
+      tags: item.tags || ['local', 'souvenir'],
       isFavorite: Boolean(favoritesMap[item.id]),
     }))
 
     return [...normalizedStoreItems, ...extras]
-  }, [rawShopGuide, extraBoughtMap, favoritesMap])
+  }, [rawShopGuide, extraBoughtMap, favoritesMap, trip?.destination])
 
   // Filter & sort shopping items
   const filteredShopItems = useMemo(() => {

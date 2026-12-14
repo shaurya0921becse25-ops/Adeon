@@ -67,11 +67,15 @@ function RouteFallback() {
  * If user has mismatched role, redirects to their assigned role root.
  */
 function RequireAuth({ children, allowedRole = null }) {
-  const { user, userRole } = useAuth();
+  const { user, userRole, authLoading } = useAuth();
   const location = useLocation();
 
+  if (authLoading) {
+    return <RouteFallback />;
+  }
+
   if (!user) {
-    return <Navigate to="/signin" state={{ from: location }} replace />;
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
   if (allowedRole && userRole !== allowedRole) {
@@ -85,11 +89,15 @@ function RequireAuth({ children, allowedRole = null }) {
 }
 
 /**
- * Route guard for public-only pages (Sign In / Sign Up).
+ * Route guard for public-only pages (Login / Sign In / Sign Up).
  * Authenticated users are redirected to their respective role home.
  */
 function PublicOnlyRoute({ children }) {
-  const { user, userRole } = useAuth();
+  const { user, userRole, authLoading } = useAuth();
+
+  if (authLoading) {
+    return <RouteFallback />;
+  }
 
   if (user) {
     if (userRole === 'guide') {
@@ -115,15 +123,29 @@ function DashboardRedirect() {
 }
 
 function RootRedirect() {
-  const { user, userRole } = useAuth();
+  const { user, userRole, authLoading } = useAuth();
 
+  if (authLoading) {
+    return <RouteFallback />;
+  }
   if (!user) {
-    return <Navigate to="/signin" replace />;
+    return <Navigate to="/login" replace />;
   }
   if (userRole === 'guide') {
     return <Navigate to="/guide" replace />;
   }
   return <Home />;
+}
+
+function CatchAllRoute() {
+  const { user, authLoading } = useAuth();
+  if (authLoading) {
+    return <RouteFallback />;
+  }
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  return <NotFound />;
 }
 
 /**
@@ -135,6 +157,7 @@ function AppShell() {
   const location = useLocation();
 
   const isAuthPage =
+    location.pathname === '/login' ||
     location.pathname === '/signin' ||
     location.pathname === '/signup' ||
     (location.pathname === '/' && !user);
@@ -148,7 +171,15 @@ function AppShell() {
 
       <Suspense fallback={<RouteFallback />}>
         <Routes>
-        {/* Authentication Routes from sign-in-up-profile */}
+        {/* Authentication Routes */}
+        <Route
+          path="/login"
+          element={
+            <PublicOnlyRoute>
+              <AuthPage initialMode="signin" />
+            </PublicOnlyRoute>
+          }
+        />
         <Route
           path="/signin"
           element={
@@ -165,10 +196,10 @@ function AppShell() {
             </PublicOnlyRoute>
           }
         />
-        <Route path="/login" element={<Navigate to="/signin" replace />} />
 
         {/* Traveler Primary Routes (With full navigation bar) */}
         <Route path="/" element={<RootRedirect />} />
+        <Route path="/home" element={<RootRedirect />} />
         <Route
           path="/services"
           element={
@@ -280,6 +311,16 @@ function AppShell() {
           }
         />
         <Route
+          path="/my-trips"
+          element={
+            <RequireAuth allowedRole="traveler">
+              <UserGuideWrapper>
+                <Trips />
+              </UserGuideWrapper>
+            </RequireAuth>
+          }
+        />
+        <Route
           path="/chat"
           element={
             <RequireAuth>
@@ -301,8 +342,8 @@ function AppShell() {
         />
         <Route path="/chatbot" element={<Navigate to="/trip-match" replace />} />
 
-        {/* Fallback 404 */}
-        <Route path="*" element={<NotFound />} />
+        {/* Fallback 404 — unauthenticated users always redirect to /signin */}
+        <Route path="*" element={<CatchAllRoute />} />
       </Routes>
       </Suspense>
     </div>

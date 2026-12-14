@@ -280,11 +280,11 @@ export default function OverviewTab({
 
             <div className="atlas-card">
               <div>
-                <div className="label">Days traveled</div>
+                <div className="label">Trip duration</div>
                 <div className="value mono">
-                  {totalDaysAcrossTrips || 28} <span className="unit">days</span>
+                  {tripDays || store?.days?.length || 1} <span className="unit">days</span>
                 </div>
-                <div className="delta">across all trips</div>
+                <div className="delta">this itinerary</div>
               </div>
               <svg className="spark" width="80" height="36" viewBox="0 0 80 36">
                 <path

@@ -197,7 +197,7 @@ export default function Navbar() {
                       onClick={() => {
                         logout();
                         setUserMenuOpen(false);
-                        navigate('/signin');
+                        navigate('/login', { replace: true });
                       }}
                       role="menuitem"
                     >
@@ -318,7 +318,7 @@ export default function Navbar() {
                     onClick={() => {
                       logout();
                       setMobileMenuOpen(false);
-                      navigate('/signin');
+                      navigate('/login', { replace: true });
                     }}
                   >
                     Log out ({user.name})

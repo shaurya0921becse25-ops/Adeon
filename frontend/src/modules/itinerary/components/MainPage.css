@@ -768,3 +768,18 @@ textarea.input-control {
     height: 256px;
   }
 }
+
+.input-control.is-invalid,
+.date-range-trigger.is-invalid {
+  border-color: #dc2626 !important;
+  background-color: #fef2f2 !important;
+}
+
+.form-field-error {
+  margin: 5px 0 0;
+  color: #dc2626;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+

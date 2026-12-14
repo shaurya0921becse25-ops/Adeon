@@ -1,4 +1,6 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001'
+const API_BASE =
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.PROD ? '' : 'http://localhost:3001')
 
 export async function apiRequest(path, { method = 'GET', body, timeoutMs = 2500 } = {}) {
   const controller = new AbortController()
@@ -19,9 +21,22 @@ export async function apiRequest(path, { method = 'GET', body, timeoutMs = 2500 
     })
 
     const data = await res.json().catch(() => null)
-    return { ok: res.ok, status: res.status, data }
-  } catch {
-    return { ok: false, status: 0, data: null, offline: true }
+    return {
+      ok: res.ok,
+      status: res.status,
+      data,
+      error: res.ok ? null : data?.error || data?.message || `Request failed (${res.status})`,
+    }
+  } catch (err) {
+    const timedOut = err?.name === 'AbortError'
+    return {
+      ok: false,
+      status: 0,
+      data: null,
+      offline: !timedOut,
+      timedOut,
+      error: timedOut ? 'Request timed out' : 'Network unavailable',
+    }
   } finally {
     clearTimeout(timer)
   }

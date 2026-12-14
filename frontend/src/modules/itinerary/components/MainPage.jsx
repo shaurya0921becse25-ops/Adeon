@@ -43,6 +43,14 @@ export default function MainPage({ onNavigateToTrip }) {
   // Confirmation dialog state
   const [confirmDeleteTripId, setConfirmDeleteTripId] = useState(null)
 
+  // Form validation errors
+  const [formErrors, setFormErrors] = useState({
+    destination: '',
+    title: '',
+    dates: '',
+    budget: '',
+  })
+
   const destinationInputRef = useRef(null)
   const calendarRef = useRef(null)
 
@@ -72,21 +80,49 @@ export default function MainPage({ onNavigateToTrip }) {
 
   const handleSaveItinerary = (e) => {
     e?.preventDefault()
-    if (!destination.trim()) {
-      alert('Please enter a destination.')
+
+    const trimmedDest = destination.trim()
+    const trimmedTitle = title.trim()
+    const parsedBudgetNum = Number(budget)
+    const daysCount = durationDays(startDate, endDate)
+
+    const nextErrors = {
+      destination: '',
+      title: '',
+      dates: '',
+      budget: '',
+    }
+
+    if (!trimmedDest || trimmedDest.length < 2) {
+      nextErrors.destination = 'Please enter a valid destination (at least 2 characters).'
+    }
+    if (!trimmedTitle || trimmedTitle.length < 2) {
+      nextErrors.title = 'Please enter a trip title (at least 2 characters).'
+    }
+    if (!startDate || !endDate || endDate < startDate || !daysCount || daysCount < 1 || daysCount > 14) {
+      nextErrors.dates = 'Please choose valid dates (1 to 14 days, end date on or after start date).'
+    }
+    if (!Number.isFinite(parsedBudgetNum) || parsedBudgetNum <= 0) {
+      nextErrors.budget = 'Please enter a valid budget greater than 0.'
+    }
+
+    if (nextErrors.destination || nextErrors.title || nextErrors.dates || nextErrors.budget) {
+      setFormErrors(nextErrors)
+      if (nextErrors.destination) destinationInputRef.current?.focus()
       return
     }
 
-    const tripTitle = title.trim() || destination.trim()
+    setFormErrors({ destination: '', title: '', dates: '', budget: '' })
+    const tripTitle = trimmedTitle || trimmedDest
 
     if (editingTripId) {
       TripRepository.updateTrip(editingTripId, {
         title: tripTitle,
-        destination: destination.trim(),
+        destination: trimmedDest,
         description: description.trim(),
         startDate,
         endDate,
-        budget: Number(budget) || 0,
+        budget: parsedBudgetNum,
         currency,
         tags,
         coverImageUrl,
@@ -96,9 +132,9 @@ export default function MainPage({ onNavigateToTrip }) {
       loadTrips()
       if (onNavigateToTrip) onNavigateToTrip(savedId)
     } else {
-      const destInfo = getDestinationById(destination)
-      const numDays = Math.max(1, durationDays(startDate, endDate) || 7)
-      const parsedBudget = Number(budget) > 0 ? Number(budget) : destInfo.defaultBudget
+      const destInfo = getDestinationById(trimmedDest)
+      const numDays = Math.max(1, daysCount || 7)
+      const parsedBudget = parsedBudgetNum > 0 ? parsedBudgetNum : destInfo.defaultBudget
       const generated = generateItinerary({
         destinationId: destInfo.id,
         durationDays: numDays,
@@ -120,6 +156,7 @@ export default function MainPage({ onNavigateToTrip }) {
         days: generated.days,
         visits: generated.visits,
         expenses: generated.expenses,
+        transports: generated.transports,
         foodGuide: getFoodGuideForDestination(destInfo.id),
       })
       loadTrips()
@@ -330,7 +367,7 @@ export default function MainPage({ onNavigateToTrip }) {
             )}
           </div>
 
-          <form onSubmit={handleSaveItinerary}>
+          <form onSubmit={handleSaveItinerary} noValidate>
             <div className="form-grid">
               {/* Left Column: Cover & Main Info */}
               <div className="sub-panel">
@@ -388,10 +425,17 @@ export default function MainPage({ onNavigateToTrip }) {
                     required
                     type="text"
                     placeholder="e.g. Japan"
-                    className="input-control"
+                    className={`input-control ${formErrors.destination ? 'is-invalid' : ''}`}
                     value={destination}
-                    onChange={(e) => setDestination(e.target.value)}
+                    aria-invalid={Boolean(formErrors.destination)}
+                    onChange={(e) => {
+                      setDestination(e.target.value)
+                      if (formErrors.destination) setFormErrors((p) => ({ ...p, destination: '' }))
+                    }}
                   />
+                  {formErrors.destination && (
+                    <p className="form-field-error" role="alert">{formErrors.destination}</p>
+                  )}
                   <div className="destination-suggestions">
                     {DESTINATION_LIST.map((dest) => {
                       const isActive = destination.toLowerCase().includes(dest.id)
@@ -426,10 +470,17 @@ export default function MainPage({ onNavigateToTrip }) {
                   <input
                     type="text"
                     placeholder="e.g. Tokyo & Beyond Discovery"
-                    className="input-control"
+                    className={`input-control ${formErrors.title ? 'is-invalid' : ''}`}
                     value={title}
-                    onChange={(e) => setTitle(e.target.value)}
+                    aria-invalid={Boolean(formErrors.title)}
+                    onChange={(e) => {
+                      setTitle(e.target.value)
+                      if (formErrors.title) setFormErrors((p) => ({ ...p, title: '' }))
+                    }}
                   />
+                  {formErrors.title && (
+                    <p className="form-field-error" role="alert">{formErrors.title}</p>
+                  )}
                 </div>
 
                 <div>
@@ -457,10 +508,12 @@ export default function MainPage({ onNavigateToTrip }) {
                   </label>
                   <button
                     type="button"
-                    className="date-range-trigger"
+                    className={`date-range-trigger ${formErrors.dates ? 'is-invalid' : ''}`}
+                    aria-invalid={Boolean(formErrors.dates)}
                     onClick={() => {
                       setIsCalendarOpen(!isCalendarOpen)
                       setChoosingEndDate(false)
+                      if (formErrors.dates) setFormErrors((p) => ({ ...p, dates: '' }))
                     }}
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -469,6 +522,9 @@ export default function MainPage({ onNavigateToTrip }) {
                     </svg>
                     <span>{formatDateRange(startDate, endDate)}</span>
                   </button>
+                  {formErrors.dates && (
+                    <p className="form-field-error" role="alert">{formErrors.dates}</p>
+                  )}
 
                   {isCalendarOpen && (
                     <div className="date-range-calendar" role="dialog" aria-label="Choose trip date range">
@@ -519,11 +575,19 @@ export default function MainPage({ onNavigateToTrip }) {
                     <label className="panel-label">Budget</label>
                     <input
                       type="number"
+                      min="1"
                       placeholder="e.g. 3500"
-                      className="input-control"
+                      className={`input-control ${formErrors.budget ? 'is-invalid' : ''}`}
                       value={budget}
-                      onChange={(e) => setBudget(e.target.value)}
+                      aria-invalid={Boolean(formErrors.budget)}
+                      onChange={(e) => {
+                        setBudget(e.target.value)
+                        if (formErrors.budget) setFormErrors((p) => ({ ...p, budget: '' }))
+                      }}
                     />
+                    {formErrors.budget && (
+                      <p className="form-field-error" role="alert">{formErrors.budget}</p>
+                    )}
                   </div>
                   <div>
                     <label className="panel-label">Currency</label>

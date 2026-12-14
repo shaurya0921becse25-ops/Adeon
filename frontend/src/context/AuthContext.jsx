@@ -63,11 +63,92 @@ export function AuthProvider({ children }) {
     }
   }, [accounts]);
 
-  // 2. Authenticated user session
-  const [user, setUser] = useState(null);
+  // 2. Authenticated user session (restored across refresh, verified against backend)
+  const [user, setUser] = useState(() => {
+    try {
+      const raw = localStorage.getItem('wanderwise_user');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
 
   // 3. User role ('traveler' | 'guide')
-  const [userRole, setUserRole] = useState('traveler');
+  const [userRole, setUserRole] = useState(() => {
+    try {
+      return localStorage.getItem('wanderwise_role') || 'traveler';
+    } catch {
+      return 'traveler';
+    }
+  });
+
+  const [authLoading, setAuthLoading] = useState(() => {
+    try {
+      return Boolean(localStorage.getItem('wanderwise_user') && localStorage.getItem('abeon_access_token'));
+    } catch {
+      return false;
+    }
+  });
+
+  // Verify persisted session with backend /api/auth/me (and refresh token if expired)
+  useEffect(() => {
+    let cancelled = false;
+    const token = typeof localStorage !== 'undefined' ? localStorage.getItem('abeon_access_token') : null;
+    if (!user || !token) {
+      setAuthLoading(false);
+      return;
+    }
+
+    (async () => {
+      const meRes = await apiRequest('/api/auth/me');
+      if (cancelled) return;
+
+      if (meRes.ok && meRes.data?.user) {
+        setUser((prev) => ({ ...prev, ...meRes.data.user }));
+        setUserRole(meRes.data.user.role || 'traveler');
+        setAuthLoading(false);
+        return;
+      }
+
+      if (meRes.status === 401) {
+        const refreshToken = localStorage.getItem('abeon_refresh_token');
+        if (refreshToken) {
+          const refRes = await apiRequest('/api/auth/refresh', {
+            method: 'POST',
+            body: { refreshToken },
+          });
+          if (!cancelled && refRes.ok && refRes.data?.accessToken) {
+            localStorage.setItem('abeon_access_token', refRes.data.accessToken);
+            if (refRes.data.refreshToken) {
+              localStorage.setItem('abeon_refresh_token', refRes.data.refreshToken);
+            }
+            const retryMe = await apiRequest('/api/auth/me');
+            if (!cancelled && retryMe.ok && retryMe.data?.user) {
+              setUser((prev) => ({ ...prev, ...retryMe.data.user }));
+              setUserRole(retryMe.data.user.role || 'traveler');
+              setAuthLoading(false);
+              return;
+            }
+          }
+        }
+        // Token invalid/expired and could not be refreshed -> force logout
+        if (!cancelled) {
+          setUser(null);
+          setUserRole('traveler');
+          localStorage.removeItem('wanderwise_user');
+          localStorage.removeItem('wanderwise_role');
+          localStorage.removeItem('abeon_access_token');
+          localStorage.removeItem('abeon_refresh_token');
+        }
+      }
+
+      if (!cancelled) setAuthLoading(false);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []); // Run once on mount to verify persisted session
 
   useEffect(() => {
     try {
@@ -113,13 +194,13 @@ export function AuthProvider({ children }) {
     }
 
     // Password verification: checks stored password (defaults to 1234)
-    const expectedPassword = existing.password || '1234';
-    if (cleanPass && cleanPass !== expectedPassword) {
+    const expectedPassword = existing.password || '1234'
+    if (!cleanPass || cleanPass !== expectedPassword) {
       return {
         success: false,
         wrongPassword: true,
-        message: 'Incorrect password. Please try again (Password for demo is 1234).',
-      };
+        message: 'Incorrect password. Please try again (Demo password: 1234).',
+      }
     }
 
     const authPayload = {
@@ -332,6 +413,8 @@ export function AuthProvider({ children }) {
       value={{
         user,
         userRole,
+        authLoading,
+        isAuthenticated: Boolean(user),
         accounts,
         signIn,
         signUp,

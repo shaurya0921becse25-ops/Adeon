@@ -7,6 +7,21 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import {
+  Calendar,
+  Pencil,
+  ChevronsDown,
+  Wind,
+  Sunrise,
+  Sunset,
+  Plane,
+  TrainFront,
+  Bus,
+  Car,
+  Hotel,
+  LogIn,
+  Clock,
+} from 'lucide-react'
 import PlanIcon from './PlanIcon.jsx'
 import MapStyleSelector from './MapStyleSelector.jsx'
 import TripDistanceOverview from './TripDistanceOverview.jsx'
@@ -150,6 +165,9 @@ export default function PlanTab({
   const [openDays, setOpenDays] = useState(new Set([0]))
   const [selPlaceId, setSelPlaceId] = useState(null)
   const [showInfoBar, setShowInfoBar] = useState(false)
+  const [showDayDetail, setShowDayDetail] = useState(false)
+  const [editingDayTitle, setEditingDayTitle] = useState(false)
+  const [dayTitleDraft, setDayTitleDraft] = useState('')
   const [dragOverDayIndex, setDragOverDayIndex] = useState(null)
   const [draggedPlaceId, setDraggedPlaceId] = useState(null)
   const [routeMode, setRouteMode] = useState('driving')
@@ -456,6 +474,7 @@ export default function PlanTab({
       map.on('click', () => {
         setSelPlaceId(null)
         setShowInfoBar(false)
+        setShowDayDetail(false)
       })
 
       mapRef.current = map
@@ -539,6 +558,7 @@ export default function PlanTab({
     (id) => {
       setSelPlaceId(id)
       setShowInfoBar(true)
+      setShowDayDetail(false)
 
       const p = places.find((pl) => pl.id === id)
       if (p && typeof p.latitude === 'number' && typeof p.longitude === 'number' && mapRef.current) {
@@ -666,7 +686,7 @@ export default function PlanTab({
     }
   }, [dailyRoutes, focusedRouteDayId, hoveredRouteDayId])
 
-  // Toggle Day accordion
+  // Toggle Day accordion & open Day Detail popup when clicking day-h
   const handleToggleDay = (dayIndex, keepSel = false) => {
     setOpenDays((prev) => {
       const next = new Set(prev)
@@ -680,6 +700,10 @@ export default function PlanTab({
     if (!keepSel) {
       setSelDayIndex(dayIndex)
       setFocusedRouteDayId(days[dayIndex]?.id || null)
+      setShowInfoBar(false)
+      setSelPlaceId(null)
+      setEditingDayTitle(false)
+      setShowDayDetail(true)
     }
   }
 
@@ -1425,6 +1449,31 @@ export default function PlanTab({
 
         <div className="panel">
           <div className="r-top">
+            {days[selDayIndex] && (
+              <div
+                className="r-weather-pill"
+                title={`Day ${selDayIndex + 1} weather (${days[selDayIndex].weatherTemp || '20°C'})`}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '6px 10px',
+                  marginBottom: 8,
+                  borderRadius: 8,
+                  background: '#F1F5F9',
+                  border: '1px solid #CBD5E1',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: '#0F172A',
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <PlanIcon name={days[selDayIndex].weatherIcon || 'sun'} size={15} />
+                  <span>Day {selDayIndex + 1} Weather</span>
+                </span>
+                <span>{days[selDayIndex].weatherTemp || '20°C'}</span>
+              </div>
+            )}
             <div className="r-btns">
               <button
                 type="button"
@@ -1918,6 +1967,256 @@ export default function PlanTab({
           </div>
         </div>
       )}
+
+      {/* Floating Day Detail Popup (Weather, Reservations & Accommodation) */}
+      {(() => {
+        const activeDay = days[selDayIndex]
+        if (!activeDay) return null
+
+        const dayVisits = getDayVisits(activeDay.id)
+        const firstVisitPlace = dayVisits.length > 0 ? places.find((pl) => pl.id === dayVisits[0].placeId) : null
+        const forecastLocation = firstVisitPlace?.name || trip.destination || 'Destination'
+
+        const rawTempMatch = String(activeDay.weatherTemp || '20°C').match(/-?\d+/)
+        const baseTemp = rawTempMatch ? Number(rawTempMatch[0]) : 20
+        const minTemp = baseTemp - 4
+        const maxTemp = baseTemp + 5
+        const weatherIconName = activeDay.weatherIcon || 'sun'
+        const weatherConditionMap = {
+          sun: 'Clear & Sunny',
+          'cloud-sun': 'Partly Cloudy',
+          cloud: 'Overcast',
+          'cloud-rain': 'Light Rain',
+          'cloud-drizzle': 'Drizzle',
+        }
+        const weatherCondition = weatherConditionMap[weatherIconName] || 'Clear'
+        const windSpeed = 8 + ((selDayIndex * 5 + baseTemp) % 14)
+
+        const formattedDate = (() => {
+          if (!activeDay.date) return `Day ${selDayIndex + 1}`
+          const d = new Date(`${activeDay.date}T12:00:00`)
+          if (Number.isNaN(d.getTime())) return activeDay.date
+          return new Intl.DateTimeFormat('en-US', {
+            weekday: 'long',
+            month: 'long',
+            day: 'numeric',
+          }).format(d)
+        })()
+
+        const hourlyOffsets = [-3, -4, -4, -3, 0, 3, 5, 5, 4, 2, 0, -2]
+        const hourlySlots = ['00', '02', '04', '06', '08', '10', '12', '14', '16', '18', '20', '22'].map(
+          (hour, i) => ({
+            hour,
+            temp: baseTemp + hourlyOffsets[i],
+            icon: i >= 3 && i <= 9 ? weatherIconName : weatherIconName === 'sun' ? 'cloud-sun' : weatherIconName,
+          })
+        )
+
+        const allTransports = Array.isArray(store?.transports) ? store.transports : []
+        const dayTransports = allTransports.filter((t) => t.departureDate === activeDay.date)
+        const visibleTransports = dayTransports.length > 0 ? dayTransports : selDayIndex === 0 ? allTransports.slice(0, 2) : allTransports.slice(0, 1)
+
+        const hotelPlaces = places.filter((p) => p.category === 'hotel')
+        const activeHotel = hotelPlaces[selDayIndex % Math.max(1, hotelPlaces.length)] || {
+          id: `stay-${selDayIndex}`,
+          name: `${trip.destination || 'City'} Central Stay`,
+          address: `Downtown ${trip.destination || 'District'}`,
+        }
+        const confirmCode = `AB-${String(55200 + selDayIndex * 137).slice(0, 6)}`
+
+        const renderTransportGlyph = (type = '') => {
+          const t = String(type).toLowerCase()
+          if (t.includes('flight') || t.includes('plane')) return <Plane size={12} style={{ color: '#3b82f6' }} />
+          if (t.includes('train') || t.includes('rail')) return <TrainFront size={12} style={{ color: '#0f766e' }} />
+          if (t.includes('bus')) return <Bus size={12} style={{ color: '#d97706' }} />
+          return <Car size={12} style={{ color: '#6366f1' }} />
+        }
+
+        return (
+          <div className={`info day-info ${showDayDetail ? 'show' : ''}`} id="dayInfo">
+            <div className="day-info-head">
+              <span className="day-info-cal-badge">
+                <Calendar size={20} strokeWidth={1.9} />
+              </span>
+
+              <div className="day-info-title-col">
+                <div className="day-info-title-row">
+                  {editingDayTitle ? (
+                    <form
+                      className="day-info-edit-form"
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        const trimmed = dayTitleDraft.trim()
+                        if (trimmed && updateTrip) {
+                          const updatedDays = days.map((d, i) =>
+                            i === selDayIndex ? { ...d, title: trimmed } : d
+                          )
+                          updateTrip({ days: updatedDays })
+                        }
+                        setEditingDayTitle(false)
+                      }}
+                    >
+                      <input
+                        type="text"
+                        value={dayTitleDraft}
+                        onChange={(e) => setDayTitleDraft(e.target.value)}
+                        autoFocus
+                        onBlur={() => setEditingDayTitle(false)}
+                      />
+                    </form>
+                  ) : (
+                    <>
+                      <span className="day-info-title">
+                        {activeDay.title || `Day ${selDayIndex + 1}`}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Edit day title"
+                        className="day-info-edit-btn"
+                        onClick={() => {
+                          setDayTitleDraft(activeDay.title || `Day ${selDayIndex + 1}`)
+                          setEditingDayTitle(true)
+                        }}
+                      >
+                        <Pencil size={12} />
+                      </button>
+                    </>
+                  )}
+                </div>
+                <div className="day-info-date">{formattedDate}</div>
+              </div>
+
+              <button
+                type="button"
+                aria-label="Collapse day"
+                aria-expanded={openDays.has(selDayIndex)}
+                className="day-info-icon-btn"
+                onClick={() => handleToggleDay(selDayIndex, true)}
+              >
+                <ChevronsDown size={15} />
+              </button>
+              <button
+                type="button"
+                aria-label="Close"
+                className="day-info-icon-btn"
+                onClick={() => setShowDayDetail(false)}
+              >
+                <PlanIcon name="x" size={15} />
+              </button>
+            </div>
+
+            <div className="day-info-scroll" data-testid="day-detail-scroll" onPointerMove={updateGlassPointer}>
+              <section className="day-info-section">
+                <div className="day-info-eyebrow">Forecast for {forecastLocation}</div>
+                <div className="day-info-weather-row">
+                  <span className="day-info-weather-icon">
+                    <PlanIcon name={weatherIconName} size={20} />
+                  </span>
+                  <div className="day-info-temp-group">
+                    <span className="day-info-temp-main">Ø {baseTemp}°C</span>
+                    <span className="day-info-temp-range">{minTemp}° / {maxTemp}°</span>
+                    <span className="day-info-weather-cond">{weatherCondition}</span>
+                  </div>
+                  <div className="day-info-weather-pills">
+                    <span className="day-info-chip">
+                      <Wind size={11} />
+                      {windSpeed} km/h
+                    </span>
+                    <span className="day-info-chip">
+                      <Sunrise size={11} />
+                      06:12
+                    </span>
+                    <span className="day-info-chip">
+                      <Sunset size={11} />
+                      18:24
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="day-info-eyebrow" style={{ marginBottom: 4 }}>Hourly Forecast</div>
+                  <div className="day-info-hourly-strip">
+                    {hourlySlots.map((slot) => (
+                      <div key={slot.hour} className="day-info-hour-cell">
+                        <span className="hour-label">{slot.hour}</span>
+                        <PlanIcon name={slot.icon} size={12} />
+                        <span className="hour-temp">{slot.temp}°</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+
+              <section className="day-info-section">
+                <div className="day-info-eyebrow">Reservations</div>
+                {visibleTransports.length === 0 ? (
+                  <div className="day-info-empty-note">No transit reservations scheduled for this day.</div>
+                ) : (
+                  <ul className="day-info-res-list">
+                    {visibleTransports.map((tr) => (
+                      <li key={tr.id}>
+                        <div className="day-info-res-card">
+                          <span className="day-info-res-icon">{renderTransportGlyph(tr.type)}</span>
+                          <span className="day-info-res-title">
+                            {tr.title || `${tr.departureLocation} to ${tr.arrivalLocation}`}
+                          </span>
+                          <span className="day-info-chip">
+                            <Clock size={10} />
+                            {tr.departureTime || '09:00'} – {tr.arrivalTime || '12:00'}
+                          </span>
+                          <span className="day-info-status-dot" title="Confirmed" aria-label="Confirmed" />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section className="day-info-section">
+                <div className="day-info-eyebrow">Accommodation</div>
+                <article className="day-info-hotel-card">
+                  <div className="day-info-hotel-head">
+                    <span className="day-info-hotel-icon">
+                      <Hotel size={16} />
+                    </span>
+                    <div className="day-info-hotel-meta">
+                      <div className="day-info-hotel-name">{activeHotel.name}</div>
+                      <div className="day-info-hotel-addr">
+                        {activeHotel.address || activeHotel.note || trip.destination || 'City Center'}
+                      </div>
+                    </div>
+                    <span className="day-info-checkin-pill">
+                      <LogIn size={10} />
+                      Check-in
+                    </span>
+                  </div>
+
+                  <div className="day-info-hotel-body">
+                    <div className="day-info-hotel-grid">
+                      <div>
+                        <div className="day-info-eyebrow" style={{ marginBottom: 3 }}>Check-in</div>
+                        <div className="day-info-kv-box">14:00</div>
+                      </div>
+                      <div>
+                        <div className="day-info-eyebrow" style={{ marginBottom: 3 }}>Confirmation</div>
+                        <div className="day-info-kv-box">{confirmCode}</div>
+                      </div>
+                    </div>
+                    <div>
+                      <div className="day-info-eyebrow" style={{ marginBottom: 3 }}>Reservation</div>
+                      <div className="day-info-res-summary">
+                        <span className="summary-name">{activeHotel.name}</span>
+                        <span className="day-info-chip is-success">Confirmed</span>
+                        <span className="summary-ref">#{confirmCode}</span>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              </section>
+            </div>
+          </div>
+        )
+      })()}
 
       {/* Delete Confirmation Modal Dialog */}
       <div className={`backdrop ${deleteTargetId ? 'show' : ''}`} id="delModal">

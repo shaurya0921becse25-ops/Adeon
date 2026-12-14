@@ -19,13 +19,34 @@ app.disable('x-powered-by')
 app.use(express.json({ limit: '512kb' }))
 
 // Security & CORS middleware
+const ALLOWED_ORIGINS = CORS_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean)
+
 app.use((req, res, next) => {
   res.header('X-Content-Type-Options', 'nosniff')
-  res.header('Access-Control-Allow-Origin', CORS_ORIGIN)
+  const reqOrigin = req.headers.origin
+  if (ALLOWED_ORIGINS.includes('*')) {
+    res.header('Access-Control-Allow-Origin', '*')
+  } else if (reqOrigin && ALLOWED_ORIGINS.includes(reqOrigin)) {
+    res.header('Access-Control-Allow-Origin', reqOrigin)
+  } else {
+    res.header('Access-Control-Allow-Origin', ALLOWED_ORIGINS[0] || '*')
+  }
   res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization')
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS')
   if (req.method === 'OPTIONS') {
     return res.sendStatus(200)
+  }
+  next()
+})
+
+// Lazy-init DB on serverless invocations (e.g. Vercel)
+app.use('/api', async (req, res, next) => {
+  if (!getPool() && process.env.NODE_ENV !== 'test') {
+    try {
+      await initDatabase()
+    } catch {
+      // Degraded mode allowed; DB-dependent routes return 503 via requirePool
+    }
   }
   next()
 })
@@ -182,6 +203,7 @@ app.get('/api/health', async (req, res) => {
     cloudinaryConfigured: hasConfiguredKey(process.env.CLOUDINARY_URL),
     hasUnsplashKey: hasConfiguredKey(process.env.UNSPLASH_ACCESS_KEY),
     hasWeatherKey: hasConfiguredKey(process.env.OPENWEATHER_API_KEY),
+    hasGeminiKey: hasConfiguredKey(process.env.GEMINI_API_KEY),
   })
 })
 
@@ -346,6 +368,36 @@ app.post('/api/auth/refresh', (req, res) => {
   }
   const user = { id: decoded.sub, email: decoded.email, role: decoded.role }
   return res.json({ success: true, ...issueTokens(user) })
+})
+
+app.get('/api/auth/me', async (req, res) => {
+  const authHeader = String(req.headers.authorization || '')
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : ''
+  const decoded = verifyJwt(token, ACCESS_SECRET)
+  if (!decoded) {
+    return res.status(401).json({ success: false, message: 'Unauthorized: invalid or expired token' })
+  }
+
+  const pool = getPool()
+  if (pool) {
+    try {
+      const [rows] = await pool.execute(
+        `SELECT id, name, full_name AS fullName, email, role, avatar, handle FROM users WHERE id = ? LIMIT 1`,
+        [decoded.sub]
+      )
+      if (rows.length > 0) {
+        return res.json({ success: true, user: rows[0] })
+      }
+      return res.status(401).json({ success: false, message: 'User account no longer exists' })
+    } catch {
+      // Fall back to verified JWT claims if DB query fails
+    }
+  }
+
+  return res.json({
+    success: true,
+    user: { id: decoded.sub, email: decoded.email, role: decoded.role || 'traveler' },
+  })
 })
 
 /**
@@ -795,20 +847,137 @@ app.get('/api/weather', async (req, res) => {
   }
 })
 
+/**
+ * Gemini AI Trip Enrichment Endpoint (days, weather, shopGuide, expenses, transports)
+ * Never returns image URLs — frontend keeps its existing curated images.
+ */
+app.post('/api/ai/trip-plan', async (req, res) => {
+  const {
+    destination = 'Shimla',
+    daysCount = 4,
+    budget = 18000,
+    currency = 'INR',
+    startDate = '',
+    placeNames = [],
+  } = req.body || {}
+
+  const safeDestination = String(destination || '').trim()
+  if (!safeDestination) {
+    return res.status(400).json({ error: 'destination is required' })
+  }
+
+  const safeDays = Math.max(1, Math.min(14, Number(daysCount) || 4))
+  const safeBudget = Math.max(1000, Number(budget) || 18000)
+  const apiKey = process.env.GEMINI_API_KEY
+
+  if (!hasConfiguredKey(apiKey)) {
+    return res.status(503).json({ error: 'GEMINI_API_KEY is not configured' })
+  }
+
+  const prompt = [
+    `Create a realistic ${safeDays}-day travel plan for "${destination}" with total budget ${safeBudget} ${currency}${startDate ? ` starting ${startDate}` : ''}.`,
+    placeNames.length > 0 ? `Existing places in the itinerary: ${placeNames.slice(0, 10).join(', ')}.` : '',
+    `Return ONLY valid JSON matching this exact schema (DO NOT include any image URLs):`,
+    `{`,
+    `  "days": [`,
+    `    { "dayNumber": 1, "title": "Short day title", "summary": "1-sentence day plan", "weatherTemp": "18°C", "weatherIcon": "sun|cloud|cloud-sun|cloud-rain|cloud-drizzle", "transportNote": "Brief local transit tip" }`,
+    `  ],`,
+    `  "shopGuide": [`,
+    `    { "name": "Local item name", "category": "Food & Snacks|Traditional Crafts|Apparel|Souvenirs", "estimatedPrice": 450, "area": "Local market or street", "story": "1-sentence cultural note", "tip": "Practical buying tip", "tags": ["local", "gift"] }`,
+    `  ],`,
+    `  "expenses": [`,
+    `    { "title": "Itemized cost", "category": "stay|food|transport|activities|shopping|other", "amount": 2500, "dayIndex": 0, "notes": "Brief note" }`,
+    `  ],`,
+    `  "transports": [`,
+    `    { "type": "Train|Flight|Bus|Car|Taxi", "title": "Route title", "provider": "Carrier/Service", "departureLocation": "Origin", "arrivalLocation": "Destination", "departureTime": "08:00", "arrivalTime": "12:30", "bookingRef": "REF-101", "cost": 1800, "notes": "Practical transit note" }`,
+    `  ]`,
+    `}`,
+    `Requirements: "days" MUST have exactly ${safeDays} items. "shopGuide" MUST have 6 items. "expenses" MUST have 6 items summing close to ${safeBudget}. "transports" MUST have 3 items. Prices/costs must be numbers in ${currency}.`,
+  ]
+    .filter(Boolean)
+    .join('\n')
+
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 18000)
+
+  try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.4,
+          },
+        }),
+        signal: controller.signal,
+      }
+    )
+
+    if (!response.ok) {
+      const errText = await response.text().catch(() => '')
+      return res.status(502).json({ error: 'Gemini API request failed', detail: errText.slice(0, 200) })
+    }
+
+    const data = await response.json()
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || ''
+    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim()
+    const parsed = JSON.parse(cleaned)
+
+    return res.json({
+      source: 'gemini',
+      destination,
+      daysCount: safeDays,
+      days: Array.isArray(parsed.days) ? parsed.days.slice(0, safeDays) : [],
+      shopGuide: Array.isArray(parsed.shopGuide) ? parsed.shopGuide : [],
+      expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+      transports: Array.isArray(parsed.transports) ? parsed.transports : [],
+    })
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      return res.status(504).json({ error: 'Gemini AI request timed out' })
+    }
+    return res.status(502).json({ error: 'Failed to parse Gemini trip plan', detail: err.message })
+  } finally {
+    clearTimeout(timeout)
+  }
+})
+
+// 404 handler for unknown /api/* endpoints
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: `API endpoint not found: ${req.method} ${req.originalUrl}` })
+})
+
+// Global JSON error handler (catches malformed JSON body SyntaxError & unexpected errors)
+app.use((err, _req, res, _next) => {
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({ error: 'Invalid JSON request body' })
+  }
+  const status = Number(err?.status || err?.statusCode) || 500
+  return res.status(status).json({
+    error: status >= 500 ? 'Internal server error' : err.message || 'Request error',
+  })
+})
+
 let server = null
 
-initDatabase()
-  .then(() => {
-    server = app.listen(PORT, () => {
-      console.log(`ABEON Backend API running on http://localhost:${PORT} (MySQL connected)`)
+if (!process.env.VERCEL && process.env.NODE_ENV !== 'test') {
+  initDatabase()
+    .then(() => {
+      server = app.listen(PORT, () => {
+        console.log(`ABEON Backend API running on http://localhost:${PORT} (MySQL connected)`)
+      })
     })
-  })
-  .catch((err) => {
-    console.error('MySQL initialization failed, starting server in degraded mode:', err.message)
-    server = app.listen(PORT, () => {
-      console.log(`ABEON Backend API running on http://localhost:${PORT} (No DB)`)
+    .catch((err) => {
+      console.error('MySQL initialization failed, starting server in degraded mode:', err.message)
+      server = app.listen(PORT, () => {
+        console.log(`ABEON Backend API running on http://localhost:${PORT} (No DB)`)
+      })
     })
-  })
+}
 
 function shutdown() {
   if (server) server.close(() => process.exit(0))
@@ -817,3 +986,5 @@ function shutdown() {
 
 process.on('SIGINT', shutdown)
 process.on('SIGTERM', shutdown)
+
+export default app

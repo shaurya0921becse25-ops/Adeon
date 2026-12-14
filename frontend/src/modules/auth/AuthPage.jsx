@@ -54,7 +54,7 @@ export default function AuthPage({ initialMode = 'signin' }) {
   useEffect(() => {
     if (location.pathname === '/signup') {
       setMode('signup')
-    } else if (location.pathname === '/signin') {
+    } else if (location.pathname === '/signin' || location.pathname === '/login') {
       setMode('signin')
     }
   }, [location.pathname])
@@ -121,8 +121,10 @@ function AuthForm({ mode, onModeChange, prefilledEmail = '' }) {
   const [showPassword, setShowPassword] = useState(false)
   const [message, setMessage] = useState('')
   const [isError, setIsError] = useState(false)
+  const [fullNameInput, setFullNameInput] = useState('')
   const [emailInput, setEmailInput] = useState(prefilledEmail)
   const [passwordInput, setPasswordInput] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({ fullName: '', email: '', password: '' })
   const [selectedRole, setSelectedRole] = useState('traveler')
   const isSignup = mode === 'signup'
 
@@ -200,6 +202,7 @@ function AuthForm({ mode, onModeChange, prefilledEmail = '' }) {
         const destination =
           fromPath &&
           !fromPath.startsWith('/guide') &&
+          fromPath !== '/login' &&
           fromPath !== '/signin' &&
           fromPath !== '/signup'
             ? fromPath
@@ -288,29 +291,39 @@ function AuthForm({ mode, onModeChange, prefilledEmail = '' }) {
     const formData = new FormData(event.currentTarget)
     const email = String(formData.get('email') || emailInput || '').trim()
     const password = String(formData.get('password') || passwordInput || '').trim()
-    const fullName = String(formData.get('fullName') || '').trim()
+    const fullName = String(formData.get('fullName') || fullNameInput || '').trim()
     const role = String(formData.get('accountRole') || selectedRole || 'traveler')
 
-    if (!email) {
-      setIsError(true)
-      setMessage('Please enter a valid email address.')
-      return
+    const nextErrors = { fullName: '', email: '', password: '' }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+    if (isSignup && fullName.length < 2) {
+      nextErrors.fullName = 'Please enter your full name (at least 2 characters).'
+    }
+    if (!email || !emailRegex.test(email)) {
+      nextErrors.email = 'Please enter a valid email address (e.g. name@example.com).'
+    }
+    if (!password) {
+      nextErrors.password = 'Please enter your password.'
+    } else if (isSignup && password.length < 4) {
+      nextErrors.password = 'Password must be at least 4 characters.'
     }
 
-    if (isSignup) {
-      if (!fullName) {
-        setIsError(true)
-        setMessage('Please enter your full name.')
-        return
-      }
+    if (nextErrors.fullName || nextErrors.email || nextErrors.password) {
+      setFieldErrors(nextErrors)
+      return
+    }
+    setFieldErrors({ fullName: '', email: '', password: '' })
 
+    if (isSignup) {
       const res = signUp({ fullName, email, role, password })
       if (!res.success) {
-        setIsError(true)
-        setMessage(res.message)
         if (res.exists) {
-          // Switch to signin
+          setFieldErrors({ fullName: '', email: res.message, password: '' })
           setTimeout(() => onModeChange('signin', email), 1400)
+        } else {
+          setIsError(true)
+          setMessage(res.message)
         }
         return
       }
@@ -325,13 +338,16 @@ function AuthForm({ mode, onModeChange, prefilledEmail = '' }) {
       // Sign in
       const res = signIn({ email, password })
       if (!res.success) {
-        setIsError(true)
-        setMessage(res.message)
         if (res.notFound) {
-          // Auto switch to sign up
+          setFieldErrors({ fullName: '', email: res.message, password: '' })
           setTimeout(() => {
             onModeChange('signup', email)
           }, 1500)
+        } else if (res.wrongPassword) {
+          setFieldErrors({ fullName: '', email: '', password: res.message })
+        } else {
+          setIsError(true)
+          setMessage(res.message)
         }
         return
       }
@@ -347,6 +363,7 @@ function AuthForm({ mode, onModeChange, prefilledEmail = '' }) {
         const destination =
           fromPath &&
           !fromPath.startsWith('/guide') &&
+          fromPath !== '/login' &&
           fromPath !== '/signin' &&
           fromPath !== '/signup'
             ? fromPath
@@ -360,6 +377,7 @@ function AuthForm({ mode, onModeChange, prefilledEmail = '' }) {
     event.preventDefault()
     setMessage('')
     setIsError(false)
+    setFieldErrors({ fullName: '', email: '', password: '' })
     setShowPassword(false)
     onModeChange(isSignup ? 'signin' : 'signup', emailInput)
   }
@@ -376,7 +394,7 @@ function AuthForm({ mode, onModeChange, prefilledEmail = '' }) {
           : 'Sign in to your ABEON account and continue planning.'}
       </p>
 
-      <form key={mode} onSubmit={handleSubmit}>
+      <form key={mode} onSubmit={handleSubmit} noValidate>
         {isSignup && (
           <fieldset className="role-fieldset">
             <legend className="role-label">I want to join ABEON as a…</legend>
@@ -432,34 +450,50 @@ function AuthForm({ mode, onModeChange, prefilledEmail = '' }) {
         )}
 
         {isSignup && (
-          <div className="field">
+          <div className={`field ${fieldErrors.fullName ? 'has-error' : ''}`}>
             <label htmlFor="fullName">Full name</label>
             <input
               id="fullName"
               name="fullName"
               type="text"
+              value={fullNameInput}
+              onChange={(e) => {
+                setFullNameInput(e.target.value)
+                if (fieldErrors.fullName) setFieldErrors((p) => ({ ...p, fullName: '' }))
+              }}
               placeholder="Enter your full name"
               autoComplete="name"
+              aria-invalid={Boolean(fieldErrors.fullName)}
               required
             />
+            {fieldErrors.fullName && (
+              <p className="field-error" role="alert">{fieldErrors.fullName}</p>
+            )}
           </div>
         )}
 
-        <div className="field">
+        <div className={`field ${fieldErrors.email ? 'has-error' : ''}`}>
           <label htmlFor="email">Email</label>
           <input
             id="email"
             name="email"
             type="email"
             value={emailInput}
-            onChange={(e) => setEmailInput(e.target.value)}
+            onChange={(e) => {
+              setEmailInput(e.target.value)
+              if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: '' }))
+            }}
             placeholder="name@example.com"
             autoComplete="email"
+            aria-invalid={Boolean(fieldErrors.email)}
             required
           />
+          {fieldErrors.email && (
+            <p className="field-error" role="alert">{fieldErrors.email}</p>
+          )}
         </div>
 
-        <div className="field">
+        <div className={`field ${fieldErrors.password ? 'has-error' : ''}`}>
           <label htmlFor="password">Password</label>
           <div className="input-wrap">
             <input
@@ -468,9 +502,13 @@ function AuthForm({ mode, onModeChange, prefilledEmail = '' }) {
               type={showPassword ? 'text' : 'password'}
               className="password-input"
               value={passwordInput}
-              onChange={(e) => setPasswordInput(e.target.value)}
+              onChange={(e) => {
+                setPasswordInput(e.target.value)
+                if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: '' }))
+              }}
               placeholder={isSignup ? 'Create a password (e.g. 1234)' : 'Enter your password'}
               autoComplete={isSignup ? 'new-password' : 'current-password'}
+              aria-invalid={Boolean(fieldErrors.password)}
               required
             />
             <button
@@ -494,6 +532,9 @@ function AuthForm({ mode, onModeChange, prefilledEmail = '' }) {
               )}
             </button>
           </div>
+          {fieldErrors.password && (
+            <p className="field-error" role="alert">{fieldErrors.password}</p>
+          )}
         </div>
 
         <div className="form-options">

@@ -223,14 +223,27 @@ export const TripRepository = {
       })
     }
 
+    const {
+      days: patchDays,
+      shopGuide: patchShopGuide,
+      expenses: patchExpenses,
+      transports: patchTransports,
+      visits: patchVisits,
+      ...tripFieldsPatch
+    } = patch
+
     store.trip = {
       ...store.trip,
-      ...patch,
+      ...tripFieldsPatch,
       startDate: newStart,
       endDate: newEnd,
       updatedAt: new Date().toISOString(),
     }
-    store.days = days
+    store.days = Array.isArray(patchDays) ? patchDays : days
+    if (Array.isArray(patchShopGuide)) store.shopGuide = patchShopGuide
+    if (Array.isArray(patchExpenses)) store.expenses = patchExpenses
+    if (Array.isArray(patchTransports)) store.transports = patchTransports
+    if (Array.isArray(patchVisits)) store.visits = patchVisits
 
     writeTripStore(id, store)
     return store

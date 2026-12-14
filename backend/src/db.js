@@ -1,20 +1,50 @@
 import crypto from 'node:crypto'
 import mysql from 'mysql2/promise'
 
-const DB_CONFIG = {
-  host: process.env.MYSQL_HOST || '127.0.0.1',
-  port: Number(process.env.MYSQL_PORT || 3306),
-  user: process.env.MYSQL_USER || 'root',
-  password: process.env.MYSQL_PASSWORD || 'kali',
-  database: process.env.MYSQL_DATABASE || 'fee_db',
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-  enableKeepAlive: true,
-  keepAliveInitialDelay: 10000,
+function buildDbConfig() {
+  const urlString = process.env.DATABASE_URL || process.env.MYSQL_URL
+  const useSsl = process.env.MYSQL_SSL === 'true' || Boolean(urlString && urlString.includes('ssl='))
+
+  if (urlString) {
+    try {
+      const parsed = new URL(urlString)
+      return {
+        host: parsed.hostname,
+        port: Number(parsed.port || 3306),
+        user: decodeURIComponent(parsed.username),
+        password: decodeURIComponent(parsed.password),
+        database: parsed.pathname.replace(/^\//, '') || 'fee_db',
+        waitForConnections: true,
+        connectionLimit: 10,
+        queueLimit: 0,
+        enableKeepAlive: true,
+        keepAliveInitialDelay: 10000,
+        ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
+      }
+    } catch {
+      // Fallback to discrete env vars
+    }
+  }
+
+  return {
+    host: process.env.MYSQL_HOST || '127.0.0.1',
+    port: Number(process.env.MYSQL_PORT || 3306),
+    user: process.env.MYSQL_USER || 'root',
+    password: process.env.MYSQL_PASSWORD || 'kali',
+    database: process.env.MYSQL_DATABASE || 'fee_db',
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0,
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 10000,
+    ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
+  }
 }
 
+const DB_CONFIG = buildDbConfig()
+
 let pool = null
+let initPromise = null
 
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex')
@@ -32,20 +62,31 @@ export function verifyPassword(password, storedHash) {
 }
 
 export async function initDatabase() {
-  // Ensure database exists first
-  const bootstrapConn = await mysql.createConnection({
-    host: DB_CONFIG.host,
-    port: DB_CONFIG.port,
-    user: DB_CONFIG.user,
-    password: DB_CONFIG.password,
-  })
+  if (pool) return pool
+  if (initPromise) return initPromise
 
-  await bootstrapConn.query(
-    `CREATE DATABASE IF NOT EXISTS \`${DB_CONFIG.database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
-  )
-  await bootstrapConn.end()
+  initPromise = (async () => {
+    // Ensure database exists first (skip gracefully if managed cloud DB restricts CREATE DATABASE)
+    try {
+      const bootstrapConn = await mysql.createConnection({
+        host: DB_CONFIG.host,
+        port: DB_CONFIG.port,
+        user: DB_CONFIG.user,
+        password: DB_CONFIG.password,
+        ...(DB_CONFIG.ssl ? { ssl: DB_CONFIG.ssl } : {}),
+      })
 
-  pool = mysql.createPool(DB_CONFIG)
+      await bootstrapConn.query(
+        `CREATE DATABASE IF NOT EXISTS \`${DB_CONFIG.database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+      )
+      await bootstrapConn.end()
+    } catch (err) {
+      if (err?.code !== 'ER_DBACCESS_DENIED_ERROR' && err?.code !== 'ER_ACCESS_DENIED_ERROR') {
+        throw err
+      }
+    }
+
+    pool = mysql.createPool(DB_CONFIG)
 
   // Create tables with InnoDB & covering indexes
   await pool.query(`
@@ -170,10 +211,16 @@ export async function initDatabase() {
     ]
   )
 
-  // Refresh MySQL optimizer statistics
-  await pool.query('ANALYZE TABLE users, trips, community_posts, bookings, chat_messages')
+    // Refresh MySQL optimizer statistics
+    await pool.query('ANALYZE TABLE users, trips, community_posts, bookings, chat_messages')
 
-  return pool
+    return pool
+  })().catch((err) => {
+    initPromise = null
+    throw err
+  })
+
+  return initPromise
 }
 
 export function getPool() {

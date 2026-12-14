@@ -249,3 +249,21 @@
   background-color: #92400E !important;
   border-color: #92400E !important;
 }
+
+@media (max-width: 640px) {
+  .compare-table th,
+  .compare-table td {
+    padding: var(--space-3);
+  }
+  .compare-th-metric {
+    width: 120px;
+    min-width: 120px;
+  }
+  .compare-th-city {
+    min-width: 185px;
+  }
+  .compare-city-thumb {
+    width: 36px;
+    height: 36px;
+  }
+}

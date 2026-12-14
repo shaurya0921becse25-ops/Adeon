@@ -87,7 +87,7 @@ export const ProviderProfile = ({ defaultId }) => {
             type="button"
             onClick={() => {
               logout();
-              navigate("/signin");
+              navigate("/login", { replace: true });
             }}
             style={{
               display: "inline-flex",

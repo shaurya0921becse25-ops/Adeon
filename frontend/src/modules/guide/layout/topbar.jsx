@@ -116,7 +116,7 @@ export default function Topbar() {
           title="Log out"
           onClick={() => {
             if (logout) logout();
-            navigate("/signin");
+            navigate("/login", { replace: true });
           }}
           style={{
             marginLeft: "8px",

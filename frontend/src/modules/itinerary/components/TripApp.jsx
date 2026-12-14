@@ -2,8 +2,9 @@
  * @file TripApp.jsx - Main Trip Workspace Shell (100% Native React, No Iframes)
  */
 
-import React, { useState } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useTripStore } from '../hooks/useTripStore.js'
+import { enrichTripWithGemini } from '../services/geminiTripService.js'
 import TripTabs from './TripTabs.jsx'
 import OverviewTab from './TripWorkspace/OverviewTab.jsx'
 import PlanTab from './TripWorkspace/PlanTab.jsx'
@@ -52,6 +53,22 @@ export default function TripApp({
     toggleShopBought,
     resetDemoSeed,
   } = useTripStore(tripId)
+
+  const enrichedIdsRef = useRef(new Set())
+  useEffect(() => {
+    const currentId = store?.trip?.id
+    if (!currentId || store?.trip?.geminiEnriched || enrichedIdsRef.current.has(currentId)) {
+      return
+    }
+    enrichedIdsRef.current.add(currentId)
+    enrichTripWithGemini(store)
+      .then((updated) => {
+        if (updated) {
+          updateTrip({ geminiEnriched: true })
+        }
+      })
+      .catch(() => {})
+  }, [store, updateTrip])
 
   if (isLoading) {
     return (

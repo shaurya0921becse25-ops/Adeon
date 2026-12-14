@@ -12,10 +12,10 @@ const travelMarkers = [
   { id: "paris", location: [48.8566, 2.3522], label: "Paris" },
 ];
 
-const markerColor = [0.85, 0.36, 0.12];
-const baseColor = [0.28, 0.43, 0.52];
-const arcColor = [0.85, 0.45, 0.15];
-const glowColor = [0.98, 0.9, 0.8];
+const markerColor = [0.76, 0.28, 0.08];
+const baseColor = [0.82, 0.89, 0.94];
+const arcColor = [0.85, 0.44, 0.12];
+const glowColor = [0.93, 0.87, 0.78];
 
 const travelArcs = [
   {
@@ -75,7 +75,8 @@ export default function GlobeHero({
           arcColor={arcColor}
           glowColor={glowColor}
           dark={0}
-          mapBrightness={8}
+          mapBrightness={6.5}
+          diffuse={1.4}
           markerSize={0.03}
           markerElevation={0.015}
           arcWidth={0.65}
