@@ -365,7 +365,7 @@ export default function App() {
         <AuthProvider>
           <ToastProvider>
             <TripProvider>
-              <BrowserRouter>
+              <BrowserRouter basename={import.meta.env.BASE_URL}>
                 <ScrollToTop />
                 <AppShell />
               </BrowserRouter>
