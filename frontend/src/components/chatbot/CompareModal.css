@@ -1,24 +1,41 @@
-/* Compare Modal — High-Contrast Black Text, Colorful Bars & Distinct Buttons */
+
+/* =========================================
+   COMPARE MODAL — RESPONSIVE & REFINED
+========================================= */
+
 .compare-modal-dialog {
+  width: min(96vw, 1200px);
+  max-width: 1200px;
   background-color: #FFFFFF;
   border: 1.5px solid #1F2937;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.16);
 }
+
+/* Header */
 
 .compare-modal-dialog .ww-modal-header {
   background-color: #F8FAFC;
   border-bottom: 1.5px solid #1F2937;
+  padding: clamp(14px, 2.5vw, 24px);
 }
 
 .compare-modal-dialog .ww-modal-title {
   color: #000000;
+  font-weight: 800;
+  line-height: 1.3;
 }
 
 .compare-modal-dialog .ww-modal-subtitle {
   color: #000000;
+  line-height: 1.5;
 }
 
 .compare-modal-dialog .ww-modal-close-btn {
   color: #000000;
+  border-radius: 8px;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .compare-modal-dialog .ww-modal-close-btn:hover {
@@ -26,22 +43,52 @@
   color: #FFFFFF;
 }
 
+/* Modal Body */
+
 .compare-modal-dialog .ww-modal-body {
   background-color: #FFFFFF;
+  padding: clamp(12px, 2vw, 24px);
+  min-width: 0;
 }
 
+/* Table Container */
+
 .compare-table-container {
+  width: 100%;
+  max-width: 100%;
   overflow-x: auto;
-  margin: var(--space-1) 0;
+  overflow-y: hidden;
+  margin: var(--space-2) 0;
   background-color: #FFFFFF;
   border: 1.5px solid #1F2937;
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-sm);
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #6B7280 #E5E7EB;
 }
+
+.compare-table-container::-webkit-scrollbar {
+  height: 8px;
+}
+
+.compare-table-container::-webkit-scrollbar-track {
+  background: #E5E7EB;
+  border-radius: 10px;
+}
+
+.compare-table-container::-webkit-scrollbar-thumb {
+  background: #6B7280;
+  border-radius: 10px;
+}
+
+/* Comparison Table */
 
 .compare-table {
   width: 100%;
-  border-collapse: collapse;
+  min-width: 750px;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: var(--font-xs);
   text-align: left;
   color: #000000;
@@ -49,11 +96,12 @@
 
 .compare-table th,
 .compare-table td {
-  padding: var(--space-4);
+  padding: clamp(12px, 1.5vw, 18px);
   border-bottom: 1px solid #D1D5DB;
   border-right: 1px solid #D1D5DB;
-  vertical-align: top;
+  vertical-align: middle;
   color: #000000;
+  overflow-wrap: anywhere;
 }
 
 .compare-table th:last-child,
@@ -65,8 +113,11 @@
   border-bottom: none;
 }
 
+/* Metric Header */
+
 .compare-th-metric {
   width: 170px;
+  min-width: 140px;
   background-color: #F3F4F6;
   font-weight: 800;
   text-transform: uppercase;
@@ -75,6 +126,8 @@
   color: #000000;
   border-bottom: 2px solid #1F2937;
 }
+
+/* City Header */
 
 .compare-th-city {
   background-color: #F8FAFC;
@@ -86,6 +139,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  min-width: 0;
 }
 
 .compare-city-title-group {
@@ -93,6 +147,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 5px;
+  min-width: 0;
 }
 
 .compare-city-thumb {
@@ -103,26 +158,39 @@
   flex-shrink: 0;
   border: 1.5px solid #1F2937;
   box-shadow: var(--shadow-xs);
+  transition: transform 0.25s ease;
+}
+
+.compare-city-thumb:hover {
+  transform: scale(1.06);
 }
 
 .compare-city-header strong {
   font-size: var(--font-base);
   font-family: var(--font-heading);
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.3;
   color: #000000;
+  overflow-wrap: anywhere;
 }
 
+/* Match Badge */
+
 .compare-match-pill {
+  display: inline-flex;
+  align-items: center;
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;
   background-color: #111827;
   color: #FFFFFF;
-  padding: 2px 9px;
+  padding: 4px 10px;
   border-radius: var(--radius-pill);
+  white-space: nowrap;
 }
+
+/* Metric Cells */
 
 .compare-metric-name {
   font-weight: 700;
@@ -133,8 +201,8 @@
 .compare-metric-val {
   background-color: #FFFFFF;
   color: #000000;
-  line-height: 1.5;
-  transition: background-color var(--transition-fast);
+  line-height: 1.6;
+  transition: background-color 0.2s ease;
 }
 
 .compare-table tbody tr:hover .compare-metric-val {
@@ -148,10 +216,13 @@
   color: #000000;
 }
 
+/* Score Bars */
+
 .compare-score-bar-wrap {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 10px;
+  min-width: 100px;
 }
 
 .compare-score-bar-wrap span {
@@ -159,13 +230,15 @@
   font-weight: 800;
   font-size: 12px;
   color: #000000;
-  min-width: 34px;
+  min-width: 36px;
   text-align: right;
+  flex-shrink: 0;
 }
 
 .compare-bar-track {
   flex: 1;
-  height: 9px;
+  min-width: 45px;
+  height: 10px;
   background-color: #E5E7EB;
   border-radius: var(--radius-pill);
   overflow: hidden;
@@ -176,10 +249,11 @@
   height: 100%;
   background: linear-gradient(90deg, #10B981 0%, #047857 100%);
   border-radius: var(--radius-pill);
-  transition: width var(--transition-normal);
+  transition: width 0.4s ease;
 }
 
-/* Distinct colorful graph bars per destination column */
+/* Different Bar Colours */
+
 .compare-table tbody tr td:nth-child(2) .compare-bar-fill {
   background: linear-gradient(90deg, #10B981 0%, #059669 100%);
 }
@@ -192,17 +266,20 @@
   background: linear-gradient(90deg, #F59E0B 0%, #D97706 100%);
 }
 
+/* Watch Values */
+
 .compare-watch-val {
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
+  padding: 10px 12px;
   background-color: #FEF2F2;
   border-left: 3px solid #B91C1C;
   border-radius: var(--radius-sm);
   color: #000000;
   font-size: 12px;
-  line-height: 1.45;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .watch-icon {
@@ -211,11 +288,38 @@
   color: #B91C1C;
 }
 
-/* Distinct dark, rich action buttons per destination column */
+/* Action Buttons */
+
 .compare-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  min-width: 110px;
+  padding: 10px 16px;
   color: #FFFFFF !important;
   font-weight: 700;
+  border-radius: 8px;
+  transition: transform 0.2s ease,
+              box-shadow 0.2s ease,
+              background-color 0.2s ease;
 }
+
+.compare-action-btn:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+
+.compare-action-btn:focus-visible {
+  outline: 3px solid #111827;
+  outline-offset: 3px;
+}
+
+.compare-action-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Button 1 — Green */
 
 .compare-action-btn--1 {
   background-color: #065F46 !important;
@@ -228,6 +332,8 @@
   border-color: #064E3B !important;
 }
 
+/* Button 2 — Blue */
+
 .compare-action-btn--2 {
   background-color: #1E40AF !important;
   border-color: #1E40AF !important;
@@ -238,6 +344,8 @@
   background-color: #1E3A8A !important;
   border-color: #1E3A8A !important;
 }
+
+/* Button 3 — Amber */
 
 .compare-action-btn--3 {
   background-color: #B45309 !important;
@@ -250,20 +358,190 @@
   border-color: #92400E !important;
 }
 
-@media (max-width: 640px) {
+/* =========================================
+   TABLET RESPONSIVENESS
+========================================= */
+
+@media (max-width: 900px) {
+
+  .compare-modal-dialog {
+    width: 96vw;
+  }
+
+  .compare-table {
+    min-width: 700px;
+  }
+
+  .compare-th-metric {
+    min-width: 125px;
+    width: 125px;
+  }
+
+  .compare-th-city {
+    min-width: 190px;
+  }
+
+  .compare-city-thumb {
+    width: 42px;
+    height: 42px;
+  }
+
   .compare-table th,
   .compare-table td {
-    padding: var(--space-3);
+    padding: 12px;
   }
+}
+
+/* =========================================
+   MOBILE RESPONSIVENESS
+========================================= */
+
+@media (max-width: 640px) {
+
+  .compare-modal-dialog {
+    width: 96vw;
+    max-width: 96vw;
+    max-height: 90vh;
+    border-radius: 12px;
+  }
+
+  .compare-modal-dialog .ww-modal-header {
+    padding: 14px;
+  }
+
+  .compare-modal-dialog .ww-modal-body {
+    padding: 10px;
+    overflow-x: hidden;
+  }
+
+  .compare-table-container {
+    margin: 8px 0;
+    border-radius: 8px;
+  }
+
+  .compare-table {
+    min-width: 650px;
+    font-size: 11px;
+  }
+
+  .compare-table th,
+  .compare-table td {
+    padding: 10px;
+  }
+
   .compare-th-metric {
-    width: 120px;
-    min-width: 120px;
+    width: 110px;
+    min-width: 110px;
+    font-size: 10px;
   }
+
   .compare-th-city {
-    min-width: 185px;
+    min-width: 180px;
   }
+
   .compare-city-thumb {
     width: 36px;
     height: 36px;
+  }
+
+  .compare-city-header {
+    gap: 8px;
+  }
+
+  .compare-city-header strong {
+    font-size: 13px;
+  }
+
+  .compare-match-pill {
+    font-size: 10px;
+    padding: 3px 7px;
+  }
+
+  .compare-score-bar-wrap {
+    gap: 6px;
+  }
+
+  .compare-score-bar-wrap span {
+    font-size: 11px;
+    min-width: 30px;
+  }
+
+  .compare-bar-track {
+    height: 8px;
+    min-width: 35px;
+  }
+
+  .compare-watch-val {
+    padding: 8px;
+    font-size: 11px;
+  }
+
+  .compare-action-btn {
+    width: 100%;
+    min-width: 95px;
+    min-height: 40px;
+    padding: 9px 10px;
+    font-size: 12px;
+  }
+}
+
+/* =========================================
+   SMALL MOBILE DEVICES
+========================================= */
+
+@media (max-width: 380px) {
+
+  .compare-modal-dialog {
+    width: 98vw;
+    max-width: 98vw;
+  }
+
+  .compare-modal-dialog .ww-modal-header {
+    padding: 12px;
+  }
+
+  .compare-modal-dialog .ww-modal-body {
+    padding: 8px;
+  }
+
+  .compare-table {
+    min-width: 610px;
+  }
+
+  .compare-table th,
+  .compare-table td {
+    padding: 8px;
+  }
+
+  .compare-th-metric {
+    min-width: 100px;
+    width: 100px;
+  }
+
+  .compare-th-city {
+    min-width: 170px;
+  }
+
+  .compare-city-thumb {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* =========================================
+   REDUCED MOTION ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .compare-city-thumb,
+  .compare-bar-fill,
+  .compare-metric-val,
+  .compare-action-btn {
+    transition: none;
+  }
+
+  .compare-action-btn:not(:disabled):hover,
+  .compare-city-thumb:hover {
+    transform: none;
   }
 }
