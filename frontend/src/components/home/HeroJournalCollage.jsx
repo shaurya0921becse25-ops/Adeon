@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle2, AlertTriangle, AlertCircle, Minus, Plus } fro
 import { PILOT_CITIES } from '../../data/destinations';
 import { formatINR } from '../../utils/formatters';
 import { setPendingPlan } from '../../store/tripSlice';
+import { publicAsset } from '../../utils/publicAsset';
 import Button from '../common/Button';
 import './HeroJournalCollage.css';
 
@@ -72,7 +73,7 @@ export default function HeroJournalCollage() {
           <span className="washi-tape washi-tape--clay washi-tape--tl" aria-hidden="true" />
           <div className="polaroid-frame">
             <img
-              src="/images/hero-shimla-train.jpg"
+              src={publicAsset('/images/hero-shimla-train.jpg')}
               alt="Kalka-Shimla Toy Train mountain railway route"
               width="210"
               height="150"
@@ -87,7 +88,7 @@ export default function HeroJournalCollage() {
           <span className="washi-tape washi-tape--pink washi-tape--tr" aria-hidden="true" />
           <div className="polaroid-frame">
             <img
-              src="/images/city-jaipur.jpg"
+              src={publicAsset('/images/city-jaipur.jpg')}
               alt="Jaipur terracotta palace facade"
               width="190"
               height="140"
@@ -102,7 +103,7 @@ export default function HeroJournalCollage() {
           <span className="washi-tape washi-tape--clay washi-tape--tc" aria-hidden="true" />
           <div className="polaroid-frame">
             <img
-              src="/images/guide-portrait.jpg"
+              src={publicAsset('/images/guide-portrait.jpg')}
               alt="Field verification log by local guide"
               width="160"
               height="130"

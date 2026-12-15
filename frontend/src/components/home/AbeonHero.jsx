@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import gsap from 'gsap';
 import { createNoise2D } from 'simplex-noise';
 import { ArrowRight, Sparkles } from 'lucide-react';
+import { publicAsset } from '../../utils/publicAsset';
 import './AbeonHero.css';
 
 /* ─── palette ─────────────────────────────────────────────────────────────── */
@@ -390,7 +391,7 @@ export default function AbeonHero() {
       {/* Background landscape texture */}
       <div 
         className="abeon-hero__backdrop" 
-        style={{ backgroundImage: "url('/images/hero-shimla-train.jpg')" }} 
+        style={{ backgroundImage: `url('${publicAsset('/images/hero-shimla-train.jpg')}')` }}
         aria-hidden="true" 
       />
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import { publicAsset } from '../../utils/publicAsset'
 import './AuthPage.css'
 
 const googleIcon = (
@@ -80,7 +81,7 @@ export default function AuthPage({ initialMode = 'signin' }) {
         aria-hidden="true"
         tabIndex={-1}
       >
-        <source src="/adeon-background.mp4" type="video/mp4" />
+        <source src={publicAsset('/adeon-background.mp4')} type="video/mp4" />
       </video>
 
       <div className="auth-shell">

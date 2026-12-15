@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { publicAsset } from "../../utils/publicAsset";
 
 const HERO_VIDEOS = [
-  "/media/Video%20Project%201.mp4",
-  "/media/Video%20Project%202.mp4",
+  publicAsset("/media/Video%20Project%201.mp4"),
+  publicAsset("/media/Video%20Project%202.mp4"),
 ];
 
 export default function Hero() {

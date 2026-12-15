@@ -4,6 +4,7 @@ import { useDispatch } from 'react-redux';
 import { ArrowRight, Compass, ShieldCheck, Clock, MapPin, Sparkles } from 'lucide-react';
 import { formatINR } from '../../utils/formatters';
 import { setPendingPlan } from '../../store/tripSlice';
+import { publicAsset } from '../../utils/publicAsset';
 import './HeroImageShowcase.css';
 
 const HERO_DESTINATIONS = [
@@ -12,7 +13,7 @@ const HERO_DESTINATIONS = [
     name: 'Shimla',
     country: 'India',
     state: 'Himachal Pradesh',
-    photo: '/images/hero-shimla-train.jpg',
+    photo: publicAsset('/images/hero-shimla-train.jpg'),
     headline: 'Colonial ridge walks & mountain toy train',
     stat: 'Ridge to Jakhu: 38 min',
     days: '3–4 days',
@@ -27,7 +28,7 @@ const HERO_DESTINATIONS = [
     name: 'Jaipur',
     country: 'India',
     state: 'Rajasthan',
-    photo: '/images/city-jaipur.jpg',
+    photo: publicAsset('/images/city-jaipur.jpg'),
     headline: 'Pink stone architecture & astronomical precision',
     stat: 'City Palace → Amer Fort: 45 min',
     days: '3–4 days',
@@ -42,7 +43,7 @@ const HERO_DESTINATIONS = [
     name: 'Tokyo',
     country: 'Japan',
     state: 'Kanto',
-    photo: '/images/city-tokyo.jpg',
+    photo: publicAsset('/images/city-tokyo.jpg'),
     headline: 'Metro timing precision & neon labyrinth',
     stat: 'Shinjuku platform transfer: 14 min',
     days: '5–7 days',
@@ -57,7 +58,7 @@ const HERO_DESTINATIONS = [
     name: 'Dubai',
     country: 'UAE',
     state: 'Dubai',
-    photo: '/images/city-dubai.jpg',
+    photo: publicAsset('/images/city-dubai.jpg'),
     headline: 'Air-conditioned links & desert logistics',
     stat: 'Dubai Mall → Burj Khalifa: 9 min',
     days: '4–5 days',
@@ -72,7 +73,7 @@ const HERO_DESTINATIONS = [
     name: 'Goa',
     country: 'India',
     state: 'Goa',
-    photo: '/images/city-goa.jpg',
+    photo: publicAsset('/images/city-goa.jpg'),
     headline: 'Beach hopping & Portuguese heritage quarters',
     stat: 'Panaji to Baga Beach: 26 min',
     days: '3–5 days',
@@ -166,7 +167,7 @@ export default function HeroImageShowcase() {
             loading="eager"
             onError={(e) => {
               e.target.onerror = null;
-              e.target.src = '/images/hero-shimla-train.jpg';
+              e.target.src = publicAsset('/images/hero-shimla-train.jpg');
             }}
           />
 

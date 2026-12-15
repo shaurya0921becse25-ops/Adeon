@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import BlurIn from "./BlurIn";
+import { publicAsset } from "../../utils/publicAsset";
 
 const FOOTER_LINKS = [
   {
@@ -33,7 +34,7 @@ export default function HomeFooter() {
     <footer className="site-footer" id="trip-finder">
       <img
         className="footer-background"
-        src="/media/footer-landscape.png"
+        src={publicAsset('/media/footer-landscape.png')}
         alt=""
         aria-hidden="true"
         loading="eager"
