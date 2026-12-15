@@ -30,7 +30,7 @@ export const ImageService = {
       const controller = new AbortController()
       const timeout = setTimeout(() => controller.abort(), 2500)
 
-      const res = await fetch(`http://localhost:3001/api/images/search?q=${encodeURIComponent(q)}`, {
+      const res = await fetch(`/api/images/search?q=${encodeURIComponent(q)}`, {
         signal: controller.signal,
       })
       clearTimeout(timeout)
