@@ -6,8 +6,8 @@ const AuthContext = createContext(null);
 const DEFAULT_ACCOUNTS = [
   {
     id: 'usr-traveler-demo',
-    name: 'Aarav Mehta',
-    fullName: 'Aarav Mehta',
+    name: 'Arnav Mehta',
+    fullName: 'Arnav Mehta',
     email: 'demo1@gmail.com',
     role: 'traveler',
     password: '1234',
