@@ -965,18 +965,9 @@ app.use((err, _req, res, _next) => {
 let server = null
 
 if (!process.env.VERCEL && process.env.NODE_ENV !== 'test') {
-  initDatabase()
-    .then(() => {
-      server = app.listen(PORT, () => {
-        console.log(`ABEON Backend API running on http://localhost:${PORT} (MySQL connected)`)
-      })
-    })
-    .catch((err) => {
-      console.error('MySQL initialization failed, starting server in degraded mode:', err.message)
-      server = app.listen(PORT, () => {
-        console.log(`ABEON Backend API running on http://localhost:${PORT} (No DB)`)
-      })
-    })
+  server = app.listen(PORT, () => {
+    console.log(`ABEON API running on http://localhost:${PORT} (LocalStorage-first mode)`)
+  })
 }
 
 function shutdown() {

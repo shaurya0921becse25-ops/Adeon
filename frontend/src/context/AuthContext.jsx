@@ -90,11 +90,11 @@ export function AuthProvider({ children }) {
     }
   });
 
-  // Verify persisted session with backend /api/auth/me (and refresh token if expired)
+  // Verify persisted session with backend /api/auth/me (skip when offline so localStorage session works)
   useEffect(() => {
     let cancelled = false;
     const token = typeof localStorage !== 'undefined' ? localStorage.getItem('abeon_access_token') : null;
-    if (!user || !token) {
+    if (!user || !token || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
       setAuthLoading(false);
       return;
     }
